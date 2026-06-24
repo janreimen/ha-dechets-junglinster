@@ -1,0 +1,16 @@
+{
+  "domain": "dechets_junglinster",
+  "name": "Déchets Junglinster",
+  "version": "1.0.0",
+  "documentation": "https://github.com/janreimen/ha-dechets-junglinster",
+  "issue_tracker": "https://github.com/janreimen/ha-dechets-junglinster/issues",
+  "dependencies": [],
+  "codeowners": ["@janreimen"],
+  "requirements": [
+    "pdfplumber>=0.10.0",
+    "icalendar>=5.0.0",
+    "requests>=2.31.0"
+  ],
+  "iot_class": "cloud_polling",
+  "config_flow": true
+}

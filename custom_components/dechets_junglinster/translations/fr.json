@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Déchets Junglinster",
+        "description": "Configurez le calendrier de collecte des déchets de la commune de Junglinster.\n\nL'URL du PDF change chaque année — mettez-la à jour via Options lors de la publication d'un nouveau calendrier.",
+        "data": {
+          "pdf_url": "URL du calendrier PDF",
+          "refresh_interval_hours": "Intervalle de mise à jour (heures)"
+        },
+        "data_description": {
+          "pdf_url": "URL complète du PDF annuel, ex. https://www.junglinster.lu/media/.../calendrier-des-collectes-de-dechets-2026.pdf",
+          "refresh_interval_hours": "Fréquence de re-téléchargement et re-parsing du PDF (1–168 heures)"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "L'URL doit commencer par http:// ou https://",
+      "not_a_pdf": "L'URL doit pointer vers un fichier .pdf",
+      "pdf_unreachable": "Impossible d'atteindre l'URL du PDF — vérifiez l'adresse et votre réseau"
+    },
+    "abort": {
+      "already_configured": "Déchets Junglinster est déjà configuré"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mettre à jour les paramètres",
+        "data": {
+          "pdf_url": "URL du calendrier PDF",
+          "refresh_interval_hours": "Intervalle de mise à jour (heures)"
+        }
+      }
+    }
+  }
+}

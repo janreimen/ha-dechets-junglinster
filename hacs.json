@@ -1,0 +1,7 @@
+{
+  "name": "Déchets Junglinster",
+  "content_in_root": false,
+  "render_readme": true,
+  "domains": ["calendar"],
+  "iot_class": "cloud_polling"
+}

@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Déchets Junglinster",
+        "description": "Configure the waste collection calendar for Junglinster commune.\n\nThe PDF URL changes each year — update it via Options when a new calendar is published.",
+        "data": {
+          "pdf_url": "PDF calendar URL",
+          "refresh_interval_hours": "Refresh interval (hours)"
+        },
+        "data_description": {
+          "pdf_url": "Full URL to the annual PDF, e.g. https://www.junglinster.lu/media/.../calendrier-des-collectes-de-dechets-2026.pdf",
+          "refresh_interval_hours": "How often to re-download and re-parse the PDF (1–168 hours)"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "URL must start with http:// or https://",
+      "not_a_pdf": "URL must point to a .pdf file",
+      "pdf_unreachable": "Could not reach the PDF URL — check the address and your network"
+    },
+    "abort": {
+      "already_configured": "Déchets Junglinster is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Update calendar settings",
+        "data": {
+          "pdf_url": "PDF calendar URL",
+          "refresh_interval_hours": "Refresh interval (hours)"
+        }
+      }
+    }
+  }
+}
