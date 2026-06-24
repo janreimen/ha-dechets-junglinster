@@ -170,4 +170,4 @@ def _register_services(
         await coordinator.async_request_refresh()
 
     if not hass.services.has_service(DOMAIN, "refresh"):
-        hass.services.register(DOMAIN, "refresh", handle_refresh)
+        hass.services.async_register(DOMAIN, "refresh", handle_refresh)
