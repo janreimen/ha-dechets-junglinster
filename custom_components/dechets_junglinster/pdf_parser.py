@@ -5,14 +5,8 @@ Table structure per month (from pdfplumber):
   Row 0:  [MONTH_NAME, None, None, None]
   Row N:  [day_int_str, weekday_abbr, col2, col3]
 
-Known col2/col3 combinations:
-  'Poubelle',    None/''       → Ordures ménagères
-  'Poubelle bio',None/''       → Biodéchets
-  'Valorlux',    None/''       → Valorlux
-  'Papier',      'Verre'       → Papier  +  Verre  (two events)
-  'Poubelle bi', 'o Valorlux'  → split cell → Biodéchets  +  Valorlux
-  'Vieux vêtements', None/''   → Vieux vêtements
-  '',            None/''       → no collection
+All matching is done on ASCII-normalised strings to survive encoding
+differences between pdfplumber versions and platforms.
 """
 
 from __future__ import annotations
@@ -20,6 +14,7 @@ from __future__ import annotations
 import logging
 import re
 import tempfile
+import unicodedata
 from datetime import date
 from pathlib import Path
 from typing import NamedTuple
@@ -29,10 +24,10 @@ import requests
 _LOGGER = logging.getLogger(__name__)
 
 MONTHS_FR: dict[str, int] = {
-    "JANVIER": 1, "FEVRIER": 2, "FÉVRIER": 2, "MARS": 3,
+    "JANVIER": 1, "FEVRIER": 2, "FEVRIER": 2, "MARS": 3,
     "AVRIL": 4, "MAI": 5, "JUIN": 6,
-    "JUILLET": 7, "AOÛT": 8, "AOUT": 8, "SEPTEMBRE": 9,
-    "OCTOBRE": 10, "NOVEMBRE": 11, "DECEMBRE": 12, "DÉCEMBRE": 12,
+    "JUILLET": 7, "AOUT": 8, "SEPTEMBRE": 9,
+    "OCTOBRE": 10, "NOVEMBRE": 11, "DECEMBRE": 12,
 }
 
 
@@ -41,10 +36,18 @@ class CollectionEvent(NamedTuple):
     collection_type: str
 
 
-def _resolve_cells(col2: str | None, col3: str | None) -> list[str]:
+def _ascii(text: str) -> str:
+    """Strip accents, lower-case — encoding-proof comparison."""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", text.lower())
+        if not unicodedata.combining(c)
+    )
+
+
+def _resolve_cells(col2, col3) -> list[str]:
     """
-    Return canonical collection type name(s) for a table row's value cells.
-    Must handle the split-cell case before trying individual cell matching.
+    Map raw pdfplumber cell values to canonical collection type names.
+    Handles the split-cell case where one value is broken across two columns.
     """
     c2 = (col2 or "").strip()
     c3 = (col3 or "").strip()
@@ -52,35 +55,36 @@ def _resolve_cells(col2: str | None, col3: str | None) -> list[str]:
     if not c2 and not c3:
         return []
 
-    # --- Split-cell detection: pdfplumber broke one logical cell into two ---
-    # "Poubelle bi" + "o Valorlux"  →  "Poubelle bio" + "Valorlux"
-    combined = c2 + c3  # no space — the split is mid-word
-    combined_lower = combined.lower()
-    if "poubellbio" in combined_lower.replace(" ", "") or \
-       ("poubelle bi" in c2.lower() and c3.lower().startswith("o ")):
-        return ["Biodéchets", "Valorlux"]
+    a2 = _ascii(c2)
+    a3 = _ascii(c3)
 
-    # --- Normal single-cell values ---
+    # Split-cell: "Poubelle bi" + "o Valorlux" (pdfplumber breaks mid-word)
+    if "poubelle bi" in a2 and a3.startswith("o "):
+        return ["Biodechets", "Valorlux"]
+    # Fallback combined check
+    combined = a2 + a3
+    if "poubelle bio" in combined and "valorlux" in combined:
+        return ["Biodechets", "Valorlux"]
+
     results: list[str] = []
-    for val in [c2, c3]:
-        v = val.lower()
-        if not v:
+    for av in [a2, a3]:
+        if not av:
             continue
-        if v == "poubelle bio":
-            results.append("Biodéchets")
-        elif v == "poubelle":
-            results.append("Ordures ménagères")
-        elif v == "valorlux":
+        if av == "poubelle bio":
+            results.append("Biodechets")
+        elif av == "poubelle":
+            results.append("Ordures menageres")
+        elif av == "valorlux":
             results.append("Valorlux")
-        elif v == "papier":
+        elif av == "papier":
             results.append("Papier")
-        elif v == "verre":
+        elif av == "verre":
             results.append("Verre")
-        elif "vieux" in v or "vêtements" in v or "vetements" in v:
-            results.append("Vieux vêtements")
+        elif "vieux" in av or "vetements" in av:
+            results.append("Vieux vetements")
         else:
-            _LOGGER.warning("Unknown collection type: %r", val)
-            results.append(val)
+            _LOGGER.warning("Unknown cell value: %r (ascii: %r)", c2 if av == a2 else c3, av)
+            results.append(c2 if av == a2 else c3)
 
     return results
 
@@ -90,14 +94,17 @@ def _parse_month_table(table: list[list], year: int) -> list[CollectionEvent]:
     if not table:
         return []
 
-    # Identify month from header row
     month_num: int | None = None
     for cell in table[0]:
         if cell:
-            key = str(cell).strip().upper()
-            if key in MONTHS_FR:
-                month_num = MONTHS_FR[key]
-                break
+            key = _ascii(str(cell).strip())
+            # Match against ASCII-normalised month names
+            for mname, mnum in MONTHS_FR.items():
+                if _ascii(mname) == key:
+                    month_num = mnum
+                    break
+        if month_num:
+            break
 
     if month_num is None:
         _LOGGER.warning("No month header found in: %s", table[0])
@@ -159,4 +166,3 @@ def parse_calendar_pdf(pdf_path: Path, year: int | None = None) -> list[Collecti
 
     _LOGGER.info("Parsed %d unique events", len(unique))
     return unique
-
